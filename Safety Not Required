@@ -1,0 +1,468 @@
+--[[
+    GAME AUTOMATION SUITE (v3.1 OPTIMIZED)
+    Ultra-fast execution with instant door teleport
+--]]
+
+local Player = game.Players.LocalPlayer
+local PlayerGui = Player:WaitForChild("PlayerGui")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+
+-- Wait for game entities
+local entities = workspace:WaitForChild("map"):WaitForChild("entities")
+
+-- Script State
+local State = {
+    isRunning = false,
+    sessionStartTime = 0,
+    completionData = {
+        coinCollected = false,
+        doorEntered = false,
+        completionTime = 0
+    }
+}
+
+-- ==================== UI CONSTRUCTION ====================
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "GameAutomationSuite"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.Parent = PlayerGui
+
+-- Main Container
+local Container = Instance.new("Frame")
+Container.Name = "Container"
+Container.Size = UDim2.new(0, 380, 0, 320)
+Container.Position = UDim2.new(0.5, -190, 0.5, -160)
+Container.BackgroundColor3 = Color3.fromRGB(12, 14, 22)
+Container.BorderSizePixel = 0
+Container.Parent = ScreenGui
+
+local ContainerCorner = Instance.new("UICorner")
+ContainerCorner.CornerRadius = UDim.new(0, 8)
+ContainerCorner.Parent = Container
+
+local ContainerStroke = Instance.new("UIStroke")
+ContainerStroke.Color = Color3.fromRGB(45, 50, 70)
+ContainerStroke.Thickness = 1.5
+ContainerStroke.Parent = Container
+
+-- Shadow Effect (Frame below)
+local Shadow = Instance.new("Frame")
+Shadow.Size = UDim2.new(1, 20, 1, 20)
+Shadow.Position = UDim2.new(0, -10, 0, -10)
+Shadow.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+Shadow.BorderSizePixel = 0
+Shadow.ZIndex = -1
+Shadow.Parent = Container
+
+local ShadowCorner = Instance.new("UICorner")
+ShadowCorner.CornerRadius = UDim.new(0, 8)
+ShadowCorner.Parent = Shadow
+
+-- ===== HEADER SECTION =====
+local HeaderBar = Instance.new("Frame")
+HeaderBar.Size = UDim2.new(1, 0, 0, 50)
+HeaderBar.BackgroundColor3 = Color3.fromRGB(20, 24, 40)
+HeaderBar.BorderSizePixel = 0
+HeaderBar.Parent = Container
+
+local HeaderCorner = Instance.new("UICorner")
+HeaderCorner.CornerRadius = UDim.new(0, 8)
+HeaderCorner.Parent = HeaderBar
+
+-- Accent Line Under Header
+local HeaderAccent = Instance.new("Frame")
+HeaderAccent.Size = UDim2.new(1, 0, 0, 2)
+HeaderAccent.Position = UDim2.new(0, 0, 1, -2)
+HeaderAccent.BackgroundColor3 = Color3.fromRGB(100, 160, 255)
+HeaderAccent.BorderSizePixel = 0
+HeaderAccent.Parent = HeaderBar
+
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, -30, 1, 0)
+Title.Position = UDim2.new(0, 15, 0, 0)
+Title.BackgroundTransparency = 1
+Title.Text = "GAME AUTOMATION SUITE"
+Title.TextColor3 = Color3.fromRGB(235, 240, 250)
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 16
+Title.TextXAlignment = Enum.TextXAlignment.Left
+Title.Parent = HeaderBar
+
+local Subtitle = Instance.new("TextLabel")
+Subtitle.Size = UDim2.new(1, -30, 0, 20)
+Subtitle.Position = UDim2.new(0, 15, 0.5, 2)
+Subtitle.BackgroundTransparency = 1
+Subtitle.Text = "v3.1 • Ultra-Fast Edition"
+Subtitle.TextColor3 = Color3.fromRGB(140, 150, 170)
+Subtitle.Font = Enum.Font.Gotham
+Subtitle.TextSize = 10
+Subtitle.TextXAlignment = Enum.TextXAlignment.Left
+Subtitle.Parent = HeaderBar
+
+-- ===== CONTENT SECTION =====
+local ContentFrame = Instance.new("Frame")
+ContentFrame.Size = UDim2.new(1, -30, 1, -130)
+ContentFrame.Position = UDim2.new(0, 15, 0, 70)
+ContentFrame.BackgroundTransparency = 1
+ContentFrame.Parent = Container
+
+-- Status Display Section
+local StatusBox = Instance.new("Frame")
+StatusBox.Size = UDim2.new(1, 0, 0, 70)
+StatusBox.Position = UDim2.new(0, 0, 0, 0)
+StatusBox.BackgroundColor3 = Color3.fromRGB(18, 22, 35)
+StatusBox.BorderSizePixel = 0
+StatusBox.Parent = ContentFrame
+
+local StatusBoxCorner = Instance.new("UICorner")
+StatusBoxCorner.CornerRadius = UDim.new(0, 6)
+StatusBoxCorner.Parent = StatusBox
+
+local StatusBoxStroke = Instance.new("UIStroke")
+StatusBoxStroke.Color = Color3.fromRGB(50, 60, 85)
+StatusBoxStroke.Thickness = 1
+StatusBoxStroke.Parent = StatusBox
+
+local StatusPadding = Instance.new("UIPadding")
+StatusPadding.PaddingLeft = UDim.new(0, 12)
+StatusPadding.PaddingRight = UDim.new(0, 12)
+StatusPadding.PaddingTop = UDim.new(0, 8)
+StatusPadding.Parent = StatusBox
+
+local StatusLabel = Instance.new("TextLabel")
+StatusLabel.Size = UDim2.new(1, 0, 0.5, 0)
+StatusLabel.Position = UDim2.new(0, 0, 0, 0)
+StatusLabel.BackgroundTransparency = 1
+StatusLabel.Text = "Status: Ready"
+StatusLabel.TextColor3 = Color3.fromRGB(150, 160, 180)
+StatusLabel.Font = Enum.Font.Gotham
+StatusLabel.TextSize = 11
+StatusLabel.TextXAlignment = Enum.TextXAlignment.Left
+StatusLabel.Parent = StatusBox
+
+local TimerLabel = Instance.new("TextLabel")
+TimerLabel.Size = UDim2.new(1, 0, 0.5, 0)
+TimerLabel.Position = UDim2.new(0, 0, 0.5, 0)
+TimerLabel.BackgroundTransparency = 1
+TimerLabel.Text = "Elapsed: 0.0s"
+TimerLabel.TextColor3 = Color3.fromRGB(100, 160, 255)
+TimerLabel.Font = Enum.Font.Gotham
+TimerLabel.TextSize = 11
+TimerLabel.TextXAlignment = Enum.TextXAlignment.Left
+TimerLabel.Parent = StatusBox
+
+-- Verification Section
+local VerifySection = Instance.new("Frame")
+VerifySection.Size = UDim2.new(1, 0, 0, 60)
+VerifySection.Position = UDim2.new(0, 0, 0, 85)
+VerifySection.BackgroundTransparency = 1
+VerifySection.Parent = ContentFrame
+
+local VerifyLabel = Instance.new("TextLabel")
+VerifyLabel.Size = UDim2.new(1, 0, 0, 20)
+VerifyLabel.BackgroundTransparency = 1
+VerifyLabel.Text = "VERIFICATION STATUS"
+VerifyLabel.TextColor3 = Color3.fromRGB(140, 150, 170)
+VerifyLabel.Font = Enum.Font.GothamBold
+VerifyLabel.TextSize = 10
+VerifyLabel.TextXAlignment = Enum.TextXAlignment.Left
+VerifyLabel.Parent = VerifySection
+
+-- Verification Items Container
+local VerifyContainer = Instance.new("Frame")
+VerifyContainer.Size = UDim2.new(1, 0, 1, -25)
+VerifyContainer.Position = UDim2.new(0, 0, 0, 25)
+VerifyContainer.BackgroundTransparency = 1
+VerifyContainer.Parent = VerifySection
+
+local VerifyLayout = Instance.new("UIListLayout")
+VerifyLayout.FillDirection = Enum.FillDirection.Vertical
+VerifyLayout.Padding = UDim.new(0, 5)
+VerifyLayout.Parent = VerifyContainer
+
+-- Coin Status
+local CoinStatus = Instance.new("TextLabel")
+CoinStatus.Size = UDim2.new(1, 0, 0, 15)
+CoinStatus.BackgroundTransparency = 1
+CoinStatus.Text = "◯ Coin Collected: Pending"
+CoinStatus.TextColor3 = Color3.fromRGB(180, 180, 190)
+CoinStatus.Font = Enum.Font.Gotham
+CoinStatus.TextSize = 11
+CoinStatus.TextXAlignment = Enum.TextXAlignment.Left
+CoinStatus.Parent = VerifyContainer
+
+-- Door Status
+local DoorStatus = Instance.new("TextLabel")
+DoorStatus.Size = UDim2.new(1, 0, 0, 15)
+DoorStatus.BackgroundTransparency = 1
+DoorStatus.Text = "◯ Door Entered: Pending"
+DoorStatus.TextColor3 = Color3.fromRGB(180, 180, 190)
+DoorStatus.Font = Enum.Font.Gotham
+DoorStatus.TextSize = 11
+DoorStatus.TextXAlignment = Enum.TextXAlignment.Left
+DoorStatus.Parent = VerifyContainer
+
+-- ===== ACTION BUTTON =====
+local ActionBtn = Instance.new("TextButton")
+ActionBtn.Size = UDim2.new(1, -30, 0, 45)
+ActionBtn.Position = UDim2.new(0, 15, 1, -65)
+ActionBtn.BackgroundColor3 = Color3.fromRGB(100, 160, 255)
+ActionBtn.Text = "START AUTOMATION"
+ActionBtn.Font = Enum.Font.GothamBold
+ActionBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+ActionBtn.TextSize = 13
+ActionBtn.AutoButtonColor = false
+ActionBtn.Parent = Container
+
+local BtnCorner = Instance.new("UICorner")
+BtnCorner.CornerRadius = UDim.new(0, 6)
+BtnCorner.Parent = ActionBtn
+
+local BtnStroke = Instance.new("UIStroke")
+BtnStroke.Color = Color3.fromRGB(140, 180, 255)
+BtnStroke.Thickness = 1
+BtnStroke.Parent = ActionBtn
+
+-- ==================== DRAGGING LOGIC ====================
+local dragging, dragStart, startPos
+
+HeaderBar.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = true
+        dragStart = input.Position
+        startPos = Container.Position
+    end
+end)
+
+HeaderBar.InputChanged:Connect(function(input)
+    if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+        local delta = input.Position - dragStart
+        Container.Position = UDim2.new(
+            startPos.X.Scale, startPos.X.Offset + delta.X,
+            startPos.Y.Scale, startPos.Y.Offset + delta.Y
+        )
+    end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = false
+    end
+end)
+
+-- ==================== ANIMATION UTILITIES ====================
+local function tweenColor(object, targetColor, duration)
+    duration = duration or 0.3
+    TweenService:Create(object, TweenInfo.new(duration), {BackgroundColor3 = targetColor}):Play()
+end
+
+local function updateStatusColor(label, status)
+    if status == "success" then
+        label.TextColor3 = Color3.fromRGB(100, 220, 120)
+    elseif status == "pending" then
+        label.TextColor3 = Color3.fromRGB(180, 180, 190)
+    elseif status == "error" then
+        label.TextColor3 = Color3.fromRGB(255, 100, 100)
+    end
+end
+
+-- Button Hover Effects
+ActionBtn.MouseEnter:Connect(function()
+    if not State.isRunning then
+        tweenColor(ActionBtn, Color3.fromRGB(130, 180, 255))
+    else
+        tweenColor(ActionBtn, Color3.fromRGB(255, 100, 100))
+    end
+end)
+
+ActionBtn.MouseLeave:Connect(function()
+    if not State.isRunning then
+        tweenColor(ActionBtn, Color3.fromRGB(100, 160, 255))
+    else
+        tweenColor(ActionBtn, Color3.fromRGB(220, 80, 80))
+    end
+end)
+
+-- ==================== VERIFICATION FUNCTIONS ====================
+
+-- Check if player has collected the coin/bobux
+local function verifyCoinCollection()
+    local char = Player.Character
+    if not char then return false end
+    
+    local bobux = entities:FindFirstChild("bobux")
+    if not bobux then return false end
+    
+    local root = char:FindFirstChild("HumanoidRootPart")
+    if root and bobux:IsA("Model") then
+        local coinPart = bobux.PrimaryPart or bobux:FindFirstChildWhichIsA("BasePart")
+        if coinPart then
+            local distance = (root.Position - coinPart.Position).Magnitude
+            return distance > 50
+        end
+    end
+    
+    local coinValue = bobux:FindFirstChild("Collected")
+    if coinValue and coinValue:IsA("BoolValue") then
+        return coinValue.Value
+    end
+    
+    return false
+end
+
+-- Check if player has entered the door/exit
+local function verifyDoorEntry()
+    local char = Player.Character
+    if not char then return false end
+    
+    local root = char:FindFirstChild("HumanoidRootPart")
+    local exit = entities:FindFirstChild("exit")
+    
+    if not root or not exit then return false end
+    
+    local exitPart = exit:IsA("Model") and (exit.PrimaryPart or exit:FindFirstChildWhichIsA("BasePart")) or exit
+    if exitPart then
+        local distance = (root.Position - exitPart.Position).Magnitude
+        return distance < 30
+    end
+    
+    return false
+end
+
+-- ==================== CORE AUTOMATION LOGIC ====================
+
+local function runOnce()
+    local char = Player.Character
+    if not char then return false end
+    
+    local root = char:FindFirstChild("HumanoidRootPart")
+    if not root then return false end
+
+    local bobux = entities:FindFirstChild("bobux")
+    local exit = entities:FindFirstChild("exit")
+
+    if not bobux or not exit then
+        StatusLabel.Text = "Status: Error - Entities not found"
+        updateStatusColor(StatusLabel, "error")
+        return false
+    end
+
+    -- Phase 1: Teleport to coin and collect
+    StatusLabel.Text = "Status: Collecting coin..."
+    updateStatusColor(StatusLabel, "pending")
+    
+    local coinStart = tick()
+    while State.isRunning and tick() - coinStart < 1 do
+        local coinTarget = bobux:IsA("Model") and (bobux.PrimaryPart or bobux:FindFirstChildWhichIsA("BasePart")) or bobux
+        if coinTarget and root then
+            root.CFrame = coinTarget.CFrame
+        end
+        
+        if verifyCoinCollection() then
+            State.completionData.coinCollected = true
+            CoinStatus.Text = "✓ Coin Collected: YES"
+            updateStatusColor(CoinStatus, "success")
+            break
+        end
+        
+        task.wait(0.01)
+    end
+
+    -- Instant door teleport - sadece 0.02 saniye
+    if State.isRunning then
+        StatusLabel.Text = "Status: Entering door..."
+        updateStatusColor(StatusLabel, "pending")
+        
+        local doorStart = tick()
+        while State.isRunning and tick() - doorStart < 0.02 do
+            local exitTarget = exit:IsA("Model") and (exit.PrimaryPart or exit:FindFirstChildWhichIsA("BasePart")) or exit
+            if exitTarget and root then
+                root.CFrame = exitTarget.CFrame
+            end
+            task.wait(0.001)
+        end
+        
+        if verifyDoorEntry() then
+            State.completionData.doorEntered = true
+            DoorStatus.Text = "✓ Door Entered: YES"
+            updateStatusColor(DoorStatus, "success")
+        end
+    end
+
+    -- Reset for next round
+    State.completionData = {
+        coinCollected = false,
+        doorEntered = false,
+        completionTime = 0
+    }
+    CoinStatus.Text = "◯ Coin Collected: Pending"
+    updateStatusColor(CoinStatus, "pending")
+    DoorStatus.Text = "◯ Door Entered: Pending"
+    updateStatusColor(DoorStatus, "pending")
+    
+    return true
+end
+
+-- ==================== AUTO EXECUTE LOOP ====================
+
+local autoLoopThread = nil
+
+local function startAutoLoop()
+    if autoLoopThread then
+        task.cancel(autoLoopThread)
+    end
+    
+    autoLoopThread = task.spawn(function()
+        while State.isRunning do
+            local char = Player.Character
+            if char and char:FindFirstChild("HumanoidRootPart") then
+                runOnce()
+                task.wait(0.1)
+            else
+                task.wait(0.05)
+            end
+        end
+    end)
+end
+
+-- ==================== UI EVENT HANDLERS ====================
+
+ActionBtn.MouseButton1Click:Connect(function()
+    State.isRunning = not State.isRunning
+    
+    if State.isRunning then
+        ActionBtn.Text = "STOP AUTOMATION"
+        tweenColor(ActionBtn, Color3.fromRGB(220, 80, 80))
+        StatusLabel.Text = "Status: Running..."
+        updateStatusColor(StatusLabel, "pending")
+        State.sessionStartTime = tick()
+        
+        startAutoLoop()
+    else
+        if autoLoopThread then
+            task.cancel(autoLoopThread)
+            autoLoopThread = nil
+        end
+        
+        ActionBtn.Text = "START AUTOMATION"
+        tweenColor(ActionBtn, Color3.fromRGB(100, 160, 255))
+        StatusLabel.Text = "Status: Stopped"
+        updateStatusColor(StatusLabel, "error")
+    end
+end)
+
+-- Timer Update Loop
+task.spawn(function()
+    while true do
+        task.wait(0.1)
+        if State.isRunning then
+            local elapsed = tick() - State.sessionStartTime
+            TimerLabel.Text = string.format("Elapsed: %.1fs", elapsed)
+        end
+    end
+end)
+
+print("[SYSTEM]: Game Automation Suite v3.1 initialized successfully.")
+print("[SYSTEM]: Ultra-fast optimization ready!")
